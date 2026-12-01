@@ -1,0 +1,6 @@
+# Dependensi runtime repo AI Sigap RI.
+# Hugging Face Space (ZeroGPU) pakai Python 3.12 dan file ini.
+# torch dipin ke versi yang ada di daftar dukungan ZeroGPU.
+torch==2.13.0
+sentence-transformers==6.3.0
+pydantic-settings==2.16.3
