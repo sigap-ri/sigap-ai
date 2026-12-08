@@ -1,0 +1,5 @@
+-r requirements.txt
+# Di Space, Gradio dipasang dari sdk_version README; samakan versinya.
+gradio==6.33.0
+pytest==9.2.0
+ruff==0.17.6

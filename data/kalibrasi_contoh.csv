@@ -1,0 +1,14 @@
+teks_a,teks_b,label,catatan
+"Banjir sepinggang di Jl. Kemang Raya depan Kemchick, motor pada mogok","air udah tinggi bgt di kemang raya deket kemchick, mobil kecil ga bisa lewat",sama,kalimat beda dan informal
+"Kecelakaan motor vs mobil di perempatan Fatmawati, satu orang luka","ada tabrakan di lampu merah fatmawati, korban pengendara motor lagi ditolong warga",sama,
+"Pohon tumbang nutup jalan di Jl. Gatot Subroto arah Slipi","pohon gede roboh di gatsu ke arah slipi, jalur kiri ketutup",sama,singkatan gatsu
+"Kebakaran rumah warga di gang sempit Tambora, asap hitam tebal","Api besar di permukiman padat Tambora, damkar belum datang",sama,
+"Lampu lalu lintas mati di simpang Senen, macet parah","traffic light senen ga nyala, kendaraan saling serobot",sama,campur bahasa Inggris
+"banjir!!","Banjir di depan pasar, air setinggi lutut",sama,teks super pendek
+"Banjir sepinggang di Jl. Kemang Raya depan Kemchick","Kemang Raya udah bisa dilewati lagi, air mulai surut",sama,update status kejadian yang sama
+"Jalan berlubang besar di Jl. Ampera depan sekolah","Trotoar ambles di Jl. Ampera dekat halte",beda,infrastruktur beda masalah
+"Kecelakaan motor vs mobil di perempatan Fatmawati, satu orang luka","Motor jatuh sendiri karena jalan licin di flyover Fatmawati",beda,dua kecelakaan berbeda
+"Kebakaran rumah warga di gang sempit Tambora, asap hitam tebal","Gerobak gorengan kebakar di pinggir jalan Tambora, udah dipadamin warga",beda,dua kebakaran berbeda
+"Pencopetan di dalam bus TransJakarta dekat halte Harmoni","Jambret HP pengendara motor di dekat Harmoni",beda,dua kasus kriminal berbeda
+"Lampu lalu lintas mati di simpang Senen, macet parah","Lampu PJU mati sepanjang Jl. Kramat Raya, gelap banget malem ini",beda,sama-sama lampu mati
+"Pohon tumbang nutup jalan di Jl. Gatot Subroto arah Slipi","Baliho roboh di Jl. Gatot Subroto dekat Semanggi",beda,sama-sama roboh
