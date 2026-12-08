@@ -37,7 +37,7 @@ Ubah bentuk apa pun → ubah di kedua repo, salin ulang fixture, naikkan `versi_
 | `ringkasan` | Disimpan ke `ai_summaries` + notifikasi `ringkasan_kota` (in-app ke pemantau kota, push ke topic `wilayah-{id}`). `null` → ringkasan terakhir dibawa, `ai_available` dari respons. |
 | `gagal[]` | Hanya dicatat; laporan tetap `kejadian_id` null. |
 
-## Transport (Tahap 4, belum dibuat di repo ini)
+## Transport (Tahap 4, `app.py`)
 Backend memanggil endpoint Gradio `siklus`: `POST {AI_SERVICE_URL}/gradio_api/call/siklus` body `{"data": [request]}`
 → `{"event_id"}`, lalu `GET .../gradio_api/call/siklus/{event_id}` (SSE) sampai `event: complete`,
 `data: [response]`. Header `Authorization: Bearer {AI_SERVICE_TOKEN}` (token layanan, atau token HF bila Space

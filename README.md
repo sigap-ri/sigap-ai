@@ -1,3 +1,19 @@
+---
+# Konfigurasi Hugging Face Space (dibaca HF, GitHub menampilkannya sebagai tabel).
+title: Sigap RI AI
+emoji: 🚨
+colorFrom: red
+colorTo: gray
+sdk: gradio
+sdk_version: 6.33.0
+python_version: "3.12"
+app_file: app.py
+# Model embedding ikut di-build ke image Space supaya start tidak download ulang.
+preload_from_hub:
+  - intfloat/multilingual-e5-small
+pinned: false
+---
+
 # sigap-ri-ai
 
 Layanan AI Sigap RI (repo terpisah dari backend). Layanan ini stateless: menerima
@@ -13,14 +29,15 @@ Target deploy: Hugging Face Space (Gradio SDK, ZeroGPU, Python 3.12).
 |---|---|---|
 | 0 | Kontrak JSON dengan tim backend (`kontrak.py`, `docs/KONTRAK.md`) | **selesai** (enum masih SEMENTARA) |
 | 1 | Preprocess teks, embedding, skrip kalibrasi | **selesai** |
-| 2 | Merge + marker (fungsi murni) | belum |
-| 3 | LLM lewat HF router | belum |
-| 4 | `app.py` Gradio + endpoint API | belum |
-| 5 | Deploy ke Space + integrasi backend | belum |
+| 2 | Merge + marker (fungsi murni) | **selesai** |
+| 3 | LLM lewat Groq (`openai/gpt-oss-120b`) + orkestrasi siklus | **selesai** |
+| 4 | `app.py` Gradio + endpoint API | **selesai** |
+| 5 | Deploy ke Space + integrasi backend | integrasi lokal **selesai**, deploy: lihat `../DEPLOY.md` |
 
 ## Struktur
 
 ```
+app.py            # Space Gradio: endpoint API `siklus` untuk backend
 sigap_ai/
   config.py       # baca env (.env saat lokal)
   enums.py        # Kategori, Urgensi, RiskLevel, StatusKejadian (sama dengan enum DB backend)
@@ -29,9 +46,15 @@ sigap_ai/
   embedding.py    # EmbeddingService: e5-small, awalan "query: ", 384 dimensi
   vector.py       # cosine, rata-rata (centroid) kejadian
   kalibrasi.py    # logika sapuan ambang dan saran ambang
+  geo.py          # haversine_m (jarak meter)
+  merge.py        # gabungkan(): laporan baru -> kejadian (kategori, radius, cosine)
+  llm/            # skema.py (JSON schema strict + validasi), prompt.py, klien.py (Groq + retry)
+  siklus.py       # jalankan_siklus(): embed -> merge -> LLM -> marker -> SiklusResponse
+  marker.py       # hitung_marker(): pendukung/penyangkal unik, is_marker, jadi_marker
 scripts/
   cek_embedding.py  # tes cepat model asli
   kalibrasi.py      # CLI kalibrasi dari CSV
+  cek_llm.py        # panggil Groq asli dengan fixture (token, latensi, output)
 data/
   kalibrasi_contoh.csv  # 13 pasangan contoh format, bukan data kalibrasi final
 tests/
@@ -61,7 +84,9 @@ tapi bikin download model lebih lancar).
 pytest                              # semua test, tidak butuh download model
 python -m scripts.cek_embedding     # download model asli (sekali), cek dimensi dan skor contoh
 python -m scripts.kalibrasi data/kalibrasi.csv
+python -m scripts.cek_llm openai/gpt-oss-120b openai/gpt-oss-20b   # butuh GROQ_API_KEY
 ruff check . && ruff format --check .
+python app.py                       # jalankan endpoint lokal di http://127.0.0.1:7860
 ```
 
 Run pertama `cek_embedding` akan download `intfloat/multilingual-e5-small`
@@ -93,5 +118,29 @@ dua kali. Skor per pasangan disimpan di `hasil/skor_kalibrasi.csv` untuk dicek m
 - **Embedding kejadian = rata-rata mentah** embedding anggotanya (tidak dinormalisasi),
   supaya bisa diperbarui per laporan (`tambah_ke_rata_rata`). Konsekuensinya,
   perbandingan wajib pakai `cosine()` lengkap, bukan dot product.
+- **Merge:** kandidat = kategori sama, jarak <= `AI_MERGE_RADIUS_M` (500 m) dari lokasi
+  kejadian, cosine >= `AI_MERGE_THRESHOLD`; dipilih cosine tertinggi. Lokasi kejadian =
+  rata-rata lokasi anggota. Kejadian baru di siklus yang sama ikut jadi kandidat.
+- **Marker (keputusan terbuka #2, disetujui):** pelapor selalu pendukung; user lain dinilai
+  dari saldo vote Benar − Tidak benar di laporan kejadian itu (positif pendukung, negatif
+  penyangkal, nol diabaikan). `is_marker` butuh minimal satu laporan relevan, pendukung
+  >= 3 (2 kalau darurat), dan pendukung > penyangkal.
+- **LLM (Groq):** satu panggilan per kota per siklus, hanya untuk kejadian yang punya laporan
+  `is_relevan` null (maks `LLM_MAX_LAPORAN`). Structured output `json_schema` strict +
+  `reasoning_effort=low` (dicek jalan bersamaan di Groq, 2 Des 2026). Output divalidasi ulang
+  (id dikenal, `report_ids` anggota kejadian, judul <= 150, kronologi urut). Retry sekali;
+  gagal → `ai_available=false`, judul/kronologi lama dipertahankan, `is_relevan` tetap null
+  sehingga otomatis dicoba siklus berikutnya. Tidak ada LLM yang perlu dipanggil →
+  `ringkasan=null`, `ai_available=true` (false kalau `GROQ_API_KEY` kosong).
+- **Model:** `openai/gpt-oss-120b`. Uji fixture: 120b ~2 s / ~2,5K token, rekomendasinya
+  relevan; 20b ~1,4 s / ~2,2K token tapi rekomendasinya melantur ("alat pemadam kebakaran"
+  untuk banjir).
+- **Endpoint (`app.py`):** satu API Gradio `siklus` (input/output JSON sesuai kontrak), dipanggil
+  backend lewat `/gradio_api/call/siklus` + SSE. Kalau `AI_SERVICE_TOKEN` diisi, header
+  `Authorization: Bearer <token>` wajib cocok; kosong = tidak dicek, hanya aman untuk Space privat.
+  Request salah kontrak / token salah / error internal → `gr.Error` (backend terima `event: error`,
+  detail internal hanya di log). ZeroGPU hanya membungkus embedding (`@spaces.GPU`), panggilan
+  Groq di luar GPU. Antrian 1 request sekaligus. Gradio tidak ada di `requirements.txt` karena
+  Space memasangnya dari `sdk_version`; untuk lokal ada di `requirements-dev.txt`.
 - **Ganti model atau presisi = hitung ulang** semua embedding di database dan kalibrasi
   ulang. Vektor dari model berbeda tidak bisa dibandingkan.

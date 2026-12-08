@@ -17,3 +17,6 @@ data/kalibrasi.csv
 .vscode/
 .idea/
 .DS_Store
+
+docs/
+documentation/
