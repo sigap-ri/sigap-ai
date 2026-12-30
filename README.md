@@ -139,8 +139,8 @@ dua kali. Skor per pasangan disimpan di `hasil/skor_kalibrasi.csv` untuk dicek m
   backend lewat `/gradio_api/call/siklus` + SSE. Kalau `AI_SERVICE_TOKEN` diisi, header
   `Authorization: Bearer <token>` wajib cocok; kosong = tidak dicek, hanya aman untuk Space privat.
   Request salah kontrak / token salah / error internal → `gr.Error` (backend terima `event: error`,
-  detail internal hanya di log). ZeroGPU hanya membungkus embedding (`@spaces.GPU`), panggilan
-  Groq di luar GPU. Antrian 1 request sekaligus. Gradio tidak ada di `requirements.txt` karena
+  detail internal hanya di log). ZeroGPU hanya membungkus embedding (`@spaces.GPU`) dan
+  hanya bila `EMBED_DEVICE=cuda`; `cpu` tidak memakai kuota GPU. Panggilan Groq di luar GPU. Antrian 1 request sekaligus. Gradio tidak ada di `requirements.txt` karena
   Space memasangnya dari `sdk_version`; untuk lokal ada di `requirements-dev.txt`.
 - **Ganti model atau presisi = hitung ulang** semua embedding di database dan kalibrasi
   ulang. Vektor dari model berbeda tidak bisa dibandingkan.

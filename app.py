@@ -38,7 +38,15 @@ klien_llm = KlienGroq.dari_settings(settings)
 @gpu
 def embed_gpu(teks: list[str]) -> list[list[float]]:
     # Hanya embedding yang pakai GPU; panggilan Groq di luar supaya kuota ZeroGPU tidak habis.
+    # Tetap didaftarkan walau EMBED_DEVICE=cpu: Space ZeroGPU butuh minimal satu fungsi GPU.
     return embedding.embed_banyak(teks)
+
+
+def embed(teks: list[str]) -> list[list[float]]:
+    # Mode cpu tidak lewat embed_gpu: memanggilnya saja sudah memotong kuota GPU per pemanggil.
+    if settings.embed_device == "cpu":
+        return embedding.embed_banyak(teks)
+    return embed_gpu(teks)
 
 
 def token_valid(authorization: str | None) -> bool:
@@ -56,7 +64,7 @@ def siklus(data: dict, request: gr.Request) -> dict:
     except ValidationError as e:
         raise gr.Error(f"Request tidak sesuai kontrak: {str(e)[:500]}") from None
     try:
-        res = jalankan_siklus(req, embed_gpu, klien_llm, settings)
+        res = jalankan_siklus(req, embed, klien_llm, settings)
     except Exception:
         log.exception("Siklus gagal (wilayah %s)", req.wilayah_id)
         raise gr.Error("Siklus gagal di layanan AI") from None
