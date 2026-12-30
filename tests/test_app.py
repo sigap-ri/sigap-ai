@@ -12,12 +12,14 @@ from sigap_ai.config import Settings
 from sigap_ai.kontrak import SiklusResponse
 from tests.test_llm_siklus import FIXTURE, embed_kejadian
 
+EMBED_ASLI = app.embed  # fixture di bawah mengganti app.embed
+
 
 @pytest.fixture(autouse=True)
 def tanpa_model_dan_groq(monkeypatch):
     s = Settings(_env_file=None, ai_service_token=SecretStr("rahasia"))
     monkeypatch.setattr(app, "settings", s)
-    monkeypatch.setattr(app, "embed_gpu", embed_kejadian)
+    monkeypatch.setattr(app, "embed", embed_kejadian)
     monkeypatch.setattr(app, "klien_llm", None)
 
 
@@ -54,7 +56,15 @@ def test_error_internal_tidak_bocor(monkeypatch):
     def rusak(_):
         raise RuntimeError("detail internal")
 
-    monkeypatch.setattr(app, "embed_gpu", rusak)
+    monkeypatch.setattr(app, "embed", rusak)
     with pytest.raises(gr.Error) as e:
         app.siklus(data(), minta())
     assert "detail internal" not in str(e.value)
+
+
+@pytest.mark.parametrize(("device", "jalur"), [("cpu", "cpu"), ("cuda", "gpu")])
+def test_kuota_gpu_hanya_dipakai_saat_cuda(monkeypatch, device, jalur):
+    monkeypatch.setattr(app, "settings", Settings(_env_file=None, embed_device=device))
+    monkeypatch.setattr(app.embedding, "embed_banyak", lambda _: "cpu")
+    monkeypatch.setattr(app, "embed_gpu", lambda _: "gpu")
+    assert EMBED_ASLI(["banjir"]) == jalur
