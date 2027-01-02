@@ -135,6 +135,28 @@ def test_json_rusak_dua_kali_fallback(rusak):
     assert len(palsu.panggilan) == 2
 
 
+@pytest.mark.parametrize("judul", [None, "  "], ids=["null", "kosong"])
+def test_laporan_tidak_relevan_boleh_tanpa_judul(judul):
+    def jawab(kw, relevan=False):
+        out = json.loads(output_benar(kw))
+        for lap in out["laporan"]:
+            lap["is_relevan"] = relevan
+        for k in out["kejadian"]:
+            k.update(judul=judul, kronologi=[])
+        return json.dumps(out)
+
+    res = siklus(GroqPalsu(jawab))
+    assert res.ai_available
+    assert all(lh.is_relevan is False for lh in res.laporan)
+    lama = next(k for k in res.kejadian if not k.baru)
+    assert lama.judul == "Banjir di Kemang Raya"
+    assert all(k.judul is None for k in res.kejadian if k.baru)
+    # kejadian nyata tetap wajib punya judul
+    palsu = GroqPalsu(lambda kw: jawab(kw, relevan=True), output_benar)
+    assert siklus(palsu).ai_available
+    assert len(palsu.panggilan) == 2
+
+
 def test_id_halusinasi_ditolak_lalu_retry_sukses():
     def halusinasi(kw):
         d = json.loads(output_benar(kw))
@@ -170,11 +192,24 @@ def test_timeout_dua_kali_fallback_marker_tetap_dihitung():
 def test_429_hormati_retry_after():
     tidur: list[float] = []
     res = siklus(GroqPalsu(rate_limit("2"), output_benar), tidur=tidur.append)
-    assert res.ai_available and tidur == [2.0]
+    assert res.ai_available and tidur == [4.0]
+
+
+def test_429_berulang_tidak_menghabiskan_jatah_retry():
+    tidur: list[float] = []
+    palsu = GroqPalsu(rate_limit("15"), rate_limit("1"), "{rusak", output_benar)
+    assert siklus(palsu, tidur=tidur.append).ai_available
+    assert tidur == [17.0, 3.0]
+
+
+def test_429_total_tunggu_dibatasi():
+    palsu = GroqPalsu(rate_limit("40"), rate_limit("40"))
+    assert not siklus(palsu).ai_available
+    assert len(palsu.panggilan) == 2
 
 
 def test_429_retry_after_terlalu_lama_tidak_retry():
-    palsu = GroqPalsu(rate_limit("30"))
+    palsu = GroqPalsu(rate_limit("300"))
     assert not siklus(palsu).ai_available
     assert len(palsu.panggilan) == 1
 

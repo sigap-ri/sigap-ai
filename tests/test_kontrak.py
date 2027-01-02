@@ -34,7 +34,7 @@ def test_fixture_response_valid_dan_bolak_balik_json():
     "ubah",
     [
         lambda d: d.update(versi_kontrak="2"),
-        lambda d: d.update(wilayah_id=6),
+        lambda d: d.update(wilayah_id=0),
         lambda d: d.update(waktu_siklus="2026-12-01T07:00:00"),
         lambda d: d["laporan_baru"][1].update(embedding=[0.1] * 383),
         lambda d: d["laporan_baru"][0].update(id="bukan-uuid"),

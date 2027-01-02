@@ -101,5 +101,5 @@ def _terapkan(h: HasilMerge, out: OutputLLM) -> None:
                     )
                 )
         if k.id in teks:
-            k.judul = teks[k.id].judul.strip()
+            k.judul = (teks[k.id].judul or "").strip() or k.judul
             k.kronologi = [Kronologi(**b.model_dump()) for b in teks[k.id].kronologi]

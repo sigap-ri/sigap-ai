@@ -128,7 +128,8 @@ dua kali. Skor per pasangan disimpan di `hasil/skor_kalibrasi.csv` untuk dicek m
 - **LLM (Groq):** satu panggilan per kota per siklus, hanya untuk kejadian yang punya laporan
   `is_relevan` null (maks `LLM_MAX_LAPORAN`). Structured output `json_schema` strict +
   `reasoning_effort=low` (dicek jalan bersamaan di Groq, 2 Des 2026). Output divalidasi ulang
-  (id dikenal, `report_ids` anggota kejadian, judul <= 150, kronologi urut). Retry sekali;
+  (id dikenal, `report_ids` anggota kejadian, judul <= 150, kronologi urut; judul boleh null hanya bila semua laporannya tidak
+  relevan). Retry sekali; 429 ditunggu sesuai `retry-after` (total <= 60 detik) tanpa dihitung gagal;
   gagal → `ai_available=false`, judul/kronologi lama dipertahankan, `is_relevan` tetap null
   sehingga otomatis dicoba siklus berikutnya. Tidak ada LLM yang perlu dipanggil →
   `ringkasan=null`, `ai_available=true` (false kalau `GROQ_API_KEY` kosong).

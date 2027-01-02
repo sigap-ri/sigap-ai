@@ -25,7 +25,7 @@ def _wajib_utc(t: datetime) -> datetime:
 Waktu = Annotated[datetime, AfterValidator(_wajib_utc)]
 _DIM = DIMENSI_EMBEDDING
 Embedding = Annotated[list[float], Field(min_length=_DIM, max_length=_DIM)]
-WilayahId = Annotated[int, Field(ge=1, le=5)]
+WilayahId = Annotated[int, Field(ge=1)]  # daftar wilayah milik backend
 Lat = Annotated[float, Field(ge=-90, le=90)]
 Lng = Annotated[float, Field(ge=-180, le=180)]
 

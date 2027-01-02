@@ -1,7 +1,8 @@
 """Panggilan Groq dengan structured output strict dan satu kali retry.
 
-Retry sekali untuk timeout/koneksi, 5xx, 429 (kalau retry-after <= 10 detik), dan output yang tidak
-valid. Gagal dua kali, atau error lain (400/401), mengembalikan None: siklus lanjut dengan
+Retry sekali untuk timeout/koneksi, 5xx, dan output yang tidak valid. 429 ditunggu sesuai
+retry-after (total <= 60 detik) dan tidak dihitung gagal. Gagal dua kali, atau error lain
+(400/401), mengembalikan None: siklus lanjut dengan
 ai_available=false dan laporan tetap is_relevan null untuk dicoba di siklus berikutnya.
 """
 
@@ -19,7 +20,8 @@ from .prompt import SYSTEM_PROMPT, Permintaan
 from .skema import JSON_SCHEMA, OutputLLM, validasi
 
 log = logging.getLogger(__name__)
-MAKS_TUNGGU_S = 10
+# Limit Groq dihitung per menit; backend memberi 180 detik per siklus (AI_TIMEOUT_MS).
+MAKS_TUNGGU_S = 60
 
 
 class KlienGroq:
@@ -68,17 +70,22 @@ class KlienGroq:
         return resp.choices[0].message.content or ""
 
     def minta(self, p: Permintaan) -> OutputLLM | None:
-        for percobaan in (1, 2):
-            akhir = percobaan == 2
+        percobaan = 0
+        sisa_tunggu = MAKS_TUNGGU_S
+        while percobaan < 2:
+            percobaan += 1
             try:
                 teks = self._panggil(p)
                 return validasi(teks, p.laporan_dinilai, p.anggota_per_kejadian, p.semua_kejadian)
             except groq.RateLimitError as e:
                 tunggu = _retry_after(e)
                 log.warning("Groq 429 (percobaan %d, retry-after %s)", percobaan, tunggu)
-                if akhir or tunggu is None or tunggu > MAKS_TUNGGU_S:
+                if tunggu is None or tunggu + 2 > sisa_tunggu:
                     return None
+                tunggu += 2  # retry-after dibulatkan ke bawah oleh Groq
+                sisa_tunggu -= tunggu
                 self._tidur(tunggu)
+                percobaan -= 1
             except (groq.APIConnectionError, groq.InternalServerError) as e:
                 log.warning("Groq gagal (percobaan %d): %s", percobaan, type(e).__name__)
             except groq.APIStatusError as e:

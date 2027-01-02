@@ -39,7 +39,7 @@ JSON_SCHEMA = _objek(
             "items": _objek(
                 {
                     "id": _TEKS,
-                    "judul": _TEKS,
+                    "judul": {"type": ["string", "null"]},
                     "kronologi": {
                         "type": "array",
                         "items": _objek({"waktu": _TEKS, "ringkasan": _TEKS, "report_ids": _IDS}),
@@ -75,7 +75,7 @@ class KronologiLLM(_M):
 
 class KejadianLLM(_M):
     id: UUID
-    judul: str
+    judul: str | None
     kronologi: list[KronologiLLM]
 
 
@@ -106,11 +106,14 @@ def validasi(
     for lap in out.laporan:
         if lap.id not in laporan_dinilai:
             raise OutputTidakValid(f"laporan {lap.id} tidak diminta dinilai")
+    relevan = {lap.id for lap in out.laporan if lap.is_relevan}
     for k in out.kejadian:
         anggota = anggota_per_kejadian.get(k.id)
         if anggota is None:
             raise OutputTidakValid(f"kejadian {k.id} tidak dikirim")
-        if not k.judul.strip() or len(k.judul) > MAKS_JUDUL:
+        judul = (k.judul or "").strip()
+        # Tanpa laporan relevan (iklan, curhat) memang tidak ada yang bisa dijuduli.
+        if (not judul and anggota & relevan) or len(judul) > MAKS_JUDUL:
             raise OutputTidakValid(f"judul kejadian {k.id} kosong atau > {MAKS_JUDUL} karakter")
         waktu = [b.waktu for b in k.kronologi]
         if any(t.tzinfo is None for t in waktu):

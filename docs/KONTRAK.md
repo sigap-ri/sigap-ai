@@ -12,7 +12,7 @@ backend mengirim **snapshot** ke layanan ini dan menerapkan **respons** dalam sa
 Ubah bentuk apa pun → ubah di kedua repo, salin ulang fixture, naikkan `versi_kontrak`.
 
 ## Aturan umum
-- ID = UUID string. `wilayah_id` = 1–5. Waktu = ISO 8601 dengan zona (`Z`).
+- ID = UUID string. `wilayah_id` = id tabel `wilayah` di backend (≥ 1). Waktu = ISO 8601 dengan zona (`Z`).
 - `embedding` = tepat 384 angka (e5-small) atau `null`.
 - Enum (SEMENTARA, belum final tim): kategori `bencana|kecelakaan|kriminalitas|infrastruktur|kesehatan|lainnya`,
   urgensi `rendah<sedang<tinggi<darurat`, risk_level `rendah|sedang|tinggi`.
